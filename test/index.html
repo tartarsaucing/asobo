@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="あそぼ">
+<meta name="robots" content="noindex">
+<title>あそぼ</title>
+<link rel="stylesheet" href="common/style.css">
+</head>
+<body>
+
+<div class="screen on" id="home">
+  <h1>なにして あそぶ？</h1>
+  <div class="menu" id="menu"></div>
+  <small style="opacity:.6">声：VOICEVOX:ずんだもん</small>
+</div>
+
+<div id="msg"></div>
+
+<!-- ゲームを足すときは、games/ にファイルを作ってここに1行足す。並び順がメニューの順 -->
+<script src="common/voice.js"></script>
+<script src="common/common.js"></script>
+<script src="games/kazoeru.js"></script>
+<script src="games/sen.js"></script>
+<script src="games/hiragana-data.js"></script>
+<script src="games/hiragana.js"></script>
+<script src="games/tokei.js"></script>
+<script src="games/calendar.js"></script>
+</body>
+</html>

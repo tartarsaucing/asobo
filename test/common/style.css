@@ -1,0 +1,18 @@
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #fff6e0; color: #4a3b2a;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; }
+  body { touch-action: none; }
+  .screen { display: none; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+  .screen.on { display: flex; }
+  button { font: inherit; color: inherit; border: none; cursor: pointer; border-radius: 6vmin; background: #fff; box-shadow: 0 1.2vmin 0 #e3c99a; touch-action: manipulation; }
+  button:active { transform: translateY(0.8vmin); box-shadow: 0 0.4vmin 0 #e3c99a; }
+  h1 { font-size: 9vmin; }
+  .menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 5vmin; }
+  .menu button { width: 30vmin; height: 30vmin; font-size: 11vmin; line-height: 1.3; }
+  .menu span { display: block; font-size: 6vmin; }
+  .back { position: absolute; left: 14px; top: max(14px, env(safe-area-inset-top)); width: 13vmin; height: 13vmin; min-width: 52px; min-height: 52px; font-size: 7vmin; z-index: 3; }
+  #msg { position: fixed; left: 0; right: 0; top: 40%; text-align: center; font-size: 13vmin; font-weight: bold; pointer-events: none; z-index: 4;
+    text-shadow: 0 0 2vmin #fff, 0 0 2vmin #fff, 0 0 2vmin #fff; }
+  .star { position: fixed; font-size: 9vmin; pointer-events: none; z-index: 5; animation: fly 1.2s ease-out forwards; }
+  @keyframes fly { from { transform: translate(-50%, -50%) scale(.3); opacity: 1; } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.4); opacity: 0; } }

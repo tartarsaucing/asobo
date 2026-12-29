@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>声のチェック</title>
+<style>
+body { font-family: sans-serif; margin: 0; padding: 12px 12px 90px; background: #fff8e7; color: #4a3b2a; }
+summary { font-size: 20px; font-weight: bold; padding: 12px 0; }
+.row { display: flex; gap: 8px; margin: 6px 0; }
+button { font-size: 17px; border: 0; border-radius: 10px; padding: 12px; background: #fff; color: inherit; box-shadow: 0 2px 0 #e3c99a; }
+.play { flex: 1; text-align: left; }
+.ng.on { background: #ff7f50; color: #fff; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px; background: #ffe9b8; display: flex; gap: 8px; }
+#bar button { flex: 1; font-weight: bold; }
+#out { width: 100%; box-sizing: border-box; font-size: 15px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<p>▶ で聞いて、変だったら「へん」を押すのだ。最後に「コピー」を押して、チャットに貼るのだ。<br><small>VOICEVOX:ずんだもん</small></p>
+<div id="list"></div>
+<textarea id="out" rows="5" readonly></textarea>
+<div id="bar"><button id="copy">コピー（0件）</button></div>
+<script src="common/voice.js"></script>
+<script>
+const ng = new Set(JSON.parse(localStorage.getItem('voiceNg') || '[]').filter(k => VOICE[k]));
+const audio = new Audio();
+const list = document.getElementById('list'), copy = document.getElementById('copy'), out = document.getElementById('out');
+function update() {
+  localStorage.setItem('voiceNg', JSON.stringify([...ng]));
+  out.value = ng.size ? '声がへん：\n' + [...ng].join('\n') : '';
+  copy.textContent = `コピー（${ng.size}件）`;
+}
+const groups = {};
+for (const [group, key] of VOICE_LIST) {
+  if (!groups[group]) {
+    const d = document.createElement('details');
+    d.innerHTML = `<summary>${group}</summary>`;
+    list.appendChild(d);
+    groups[group] = d;
+  }
+  const row = document.createElement('div');
+  row.className = 'row';
+  const play = document.createElement('button'), mark = document.createElement('button');
+  play.className = 'play'; play.textContent = '▶ ' + key;
+  play.onclick = () => { audio.src = window.VOICE_DATA?.[VOICE[key]] || 'voice/' + VOICE[key]; audio.play(); };
+  mark.className = 'ng' + (ng.has(key) ? ' on' : ''); mark.textContent = 'へん';
+  mark.onclick = () => { ng.has(key) ? ng.delete(key) : ng.add(key); mark.classList.toggle('on'); update(); };
+  row.append(play, mark);
+  groups[group].appendChild(row);
+}
+copy.onclick = () => navigator.clipboard.writeText(out.value).then(
+  () => copy.textContent = 'コピーしたのだ！',
+  () => { out.select(); copy.textContent = '下の文字を長押しでコピーしてね'; });
+update();
+</script>
+</body>
+</html>
