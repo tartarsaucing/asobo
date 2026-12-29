@@ -87,3 +87,28 @@ document.addEventListener('click', e => {
   if (btn) go(btn.dataset.go);
 });
 document.addEventListener('contextmenu', e => e.preventDefault());
+
+// 3択クイズ。問題を読み、選択肢を順に読みながら少し大きくする
+function quiz({ box, question, answer, options, label, read, next }) {
+  let locked = false;
+  box.innerHTML = '';
+  const buttons = options.map(value => {
+    const btn = document.createElement('button');
+    btn.innerHTML = label(value);
+    btn.dataset.v = value;
+    btn.onclick = () => {
+      if (locked) return;
+      if (value === answer) {
+        locked = true;
+        celebrate('せいかい！', read(value));
+        later(next, 2800);
+      } else {
+        btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+        beep([260]); say(read(value), 'もういっかい');
+      }
+    };
+    box.appendChild(btn);
+    return btn;
+  });
+  say(...question, ...buttons.map((el, i) => ({ text: read(options[i]), el })));
+}
