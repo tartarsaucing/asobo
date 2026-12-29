@@ -61,7 +61,7 @@ function draw(grid, onDay, mark) {
   for (let d = 1; d <= length; d++) {
     const week = (first + d - 1) % 7;
     const today = onDay && d === now.getDate() && month === now.getMonth() && year === now.getFullYear();
-    add(d, `${color(week)} ${today ? 'today' : ''} ${d === mark ? 'mark' : ''}`, () => onDay?.(d, week));
+    add(d === mark ? '？' : d, `${color(week)} ${today ? 'today' : ''} ${d === mark ? 'mark' : ''}`, () => onDay?.(d, week));
   }
 }
 
