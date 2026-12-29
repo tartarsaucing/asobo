@@ -81,7 +81,7 @@ function move(deg) {
 }
 face.addEventListener('pointerdown', e => {
   if (drag) return;
-  window.speechSynthesis?.cancel();
+  hush();
   const { deg, dist } = pointerAngle(e);
   const hour = dist < 0.55 && Math.abs(diff(deg, time * 0.5)) < 25;
   const total = time + diff(deg, (time % 60) * 6) / 6;

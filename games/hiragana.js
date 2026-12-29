@@ -1,11 +1,13 @@
 (() => {
+const credit = `<p class="credit">書き順データ：<a href="https://kanjivg.tagaini.net">KanjiVG</a> © Ulrich Apel（<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>）</p>`;
 addGame({
   icon: 'あ', label: 'ひらがな',
   css: `
   #kana.on { justify-content: flex-start; }
-  #grid { display: grid; grid-template-columns: repeat(5, 1fr); align-content: start; gap: 2.5vmin; width: min(94vw, 640px); flex: 1; min-height: 0; margin-top: 15vmin; padding: 4px 4px 24px; overflow-y: auto; touch-action: pan-y; }
-  #grid button { aspect-ratio: 1; font-size: 9vmin; border-radius: 3vmin; }
-  #grid button.done { background: #d9f5c8; }
+  #num.on { justify-content: flex-start; }
+  #grid, #numgrid { display: grid; grid-template-columns: repeat(5, 1fr); align-content: start; gap: 2.5vmin; width: min(94vw, 640px); flex: 1; min-height: 0; margin-top: 15vmin; padding: 4px 4px 24px; overflow-y: auto; touch-action: pan-y; }
+  #grid button, #numgrid button { aspect-ratio: 1; font-size: 9vmin; border-radius: 3vmin; }
+  #grid button.done, #numgrid button.done { background: #d9f5c8; }
   #pad { position: relative; width: min(92vw, 68vh); aspect-ratio: 1; background: #fff; border-radius: 6vmin; touch-action: none; }
   #pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .tools { display: flex; gap: 5vmin; }
@@ -17,19 +19,31 @@ addGame({
 <div class="screen" id="kana">
   <button class="back" data-go="home" aria-label="もどる">🏠</button>
   <div id="grid"></div>
-  <p class="credit">書き順データ：<a href="https://kanjivg.tagaini.net">KanjiVG</a> © Ulrich Apel（<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>）</p>
+  ${credit}
 </div>
 
 <div class="screen" id="write">
-  <button class="back" data-go="kana" aria-label="もどる">↩️</button>
+  <button class="back" id="w-back" data-go="kana" aria-label="もどる">↩️</button>
   <div id="pad"><canvas id="guide"></canvas><canvas id="ink"></canvas></div>
   <div class="tools"><button id="erase">けす</button><button id="next">つぎ ▶</button></div>
 </div>
   `,
   onEnter: { kana: () => say('どれを かく？'), write: () => say(kana) },
 });
+// すうじ。書く画面は、ひらがなと同じものを使う
+addGame({
+  icon: '123', label: 'すうじ', css: '',
+  screens: `
+<div class="screen" id="num">
+  <button class="back" data-go="home" aria-label="もどる">🏠</button>
+  <div id="numgrid"></div>
+  ${credit}
+</div>
+  `,
+  onEnter: { num: () => say('どれを かく？') },
+});
 
-// ひらがな（書き順どおりに1画ずつなぞる）
+// ひらがなと数字（書き順どおりに1画ずつなぞる）
 // 書き順データ: KanjiVG (http://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0
 const KANA = [...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや ゆ よらりるれろわ を ん'];
 const SIZE = 600, SCALE = SIZE / 109;
@@ -39,13 +53,14 @@ const OFF = 110;   // 線からこれ以上はなれたら、その画をやり�
 const guide = $('guide'), ink = $('ink');
 guide.width = guide.height = ink.width = ink.height = SIZE;
 let kana = 'あ', strokes = [], cur = 0, at = 0, pen = null, demo = 0;
-KANA.forEach(ch => {
-  if (ch === ' ') { $('grid').appendChild(document.createElement('div')); return; }
+const DIGITS = [...'1234567890'];
+[[$('grid'), KANA], [$('numgrid'), DIGITS]].forEach(([grid, list]) => list.forEach(ch => {
+  if (ch === ' ') { grid.appendChild(document.createElement('div')); return; }
   const btn = document.createElement('button');
   btn.textContent = ch; btn.id = 'k' + ch;
   btn.onclick = () => { openKana(ch); go('write'); };
-  $('grid').appendChild(btn);
-});
+  grid.appendChild(btn);
+}));
 // 1画を、ほぼ等間隔の点の並びにする
 function sample(d) {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -58,6 +73,7 @@ function sample(d) {
 }
 function openKana(ch) {
   kana = ch;
+  $('w-back').dataset.go = DIGITS.includes(ch) ? 'num' : 'kana';
   const { d, n } = STROKES[ch];
   strokes = d.map((s, i) => ({ path: new Path2D(s), pts: sample(s), num: n[i] }));
   erase();
@@ -154,7 +170,8 @@ function finishStroke() {
   if (cur === strokes.length) {
     cancelAnimationFrame(demo); drawGuide();
     $('k' + kana).classList.add('done');
-    later(() => celebrate('じょうず！'), 500);
+    // ほめてから、次の文字へ自動で進む（戻る・けす・つぎを押したら取り消し）
+    later(() => { celebrate('じょうず！'); later(openNext, 2200); }, 500);
   } else {
     showOrder();
   }
@@ -164,7 +181,9 @@ ink.addEventListener('pointerdown', e => {
   const p = point(e), pts = strokes[cur].pts;
   // とちゅうで指をはなしたら、そのつづきからでもOK
   // 短い画を反対から書けないように、書き始めは終わりより丸の近く
-  const backward = at === 0 && dist(p, pts[0]) > dist(p, pts[pts.length - 1]);
+  // （0や8のように始めと終わりがくっついている画は、この確認をしない）
+  const end = pts[pts.length - 1];
+  const backward = at === 0 && dist(pts[0], end) > 25 && dist(p, pts[0]) > dist(p, end);
   if (dist(p, pts[at]) > START || backward) { showStart(); return; }
   cancelAnimationFrame(demo); drawGuide();
   pen = { id: e.pointerId, last: p };
@@ -185,10 +204,11 @@ function penUp(e) { if (pen && e.pointerId === pen.id) pen = null; }
 window.addEventListener('pointerup', penUp);
 window.addEventListener('pointercancel', penUp);
 $('erase').onclick = () => { clearTimers(); $('msg').textContent = ''; beep([440]); erase(); };
-$('next').onclick = () => {
-  const list = KANA.filter(c => c !== ' ');
+function openNext() {
+  const list = DIGITS.includes(kana) ? DIGITS : KANA.filter(c => c !== ' ');
   clearTimers(); $('msg').textContent = '';
   openKana(list[(list.indexOf(kana) + 1) % list.length]);
   beep([660]); say(kana);
-};
+}
+$('next').onclick = openNext;
 })();

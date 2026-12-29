@@ -21,19 +21,50 @@ function beep(freqs) {
     o.start(t); o.stop(t + 0.25);
   });
 }
-let queue = []; // 読み上げ中に消えないように持っておく
-function say(...items) {
+// 読み上げ。音声ファイル（ずんだもん）があればそれを鳴らし、無いセリフは端末の声で読む
+let voiceRun = 0, sources = [], queue = []; // queue は読み上げ中に消えないように持っておく
+const buffers = {};
+const pulse = el => el?.animate([{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], 600);
+function hush() { // 読み上げを止める
+  voiceRun++;
+  sources.forEach(s => s.stop());
+  sources = [];
+  window.speechSynthesis?.cancel();
+}
+function load(file) {
+  return buffers[file] ||= fetch(window.VOICE_DATA?.[file] || 'voice/' + file)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(data => new Promise((ok, ng) => actx.decodeAudioData(data, ok, ng)))
+    .catch(e => { delete buffers[file]; throw e; });
+}
+function robot(list) {
   if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  queue = items.map(item => {
-    const { text, el } = typeof item === 'string' ? { text: item } : item;
+  queue = list.map(({ text, el }) => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ja-JP'; u.rate = 0.9; u.pitch = 1.3;
-    // 読んでいるボタンを少し大きくする
-    if (el) u.onstart = () => el.animate([{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], 600);
+    if (el) u.onstart = () => pulse(el); // 読んでいるボタンを少し大きくする
     speechSynthesis.speak(u);
     return u;
   });
+}
+function say(...items) {
+  hush();
+  const run = voiceRun;
+  const list = items.map(item => typeof item === 'string' ? { text: item } : item);
+  if (!list.every(i => window.VOICE?.[i.text])) return robot(list);
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+  Promise.all(list.map(i => load(VOICE[i.text]))).then(all => {
+    if (run !== voiceRun) return;
+    let t = actx.currentTime + 0.02;
+    all.forEach((buffer, i) => {
+      const s = actx.createBufferSource();
+      s.buffer = buffer; s.connect(actx.destination); s.start(t);
+      sources.push(s);
+      if (list[i].el) setTimeout(() => run === voiceRun && pulse(list[i].el), (t - actx.currentTime) * 1000);
+      t += buffer.duration + 0.1;
+    });
+  }).catch(() => { if (run === voiceRun) robot(list); });
 }
 function pinpon() {
   actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -77,7 +108,7 @@ function addGame({ icon, label, css, screens, onEnter }) {
 function go(name) {
   clearTimers();
   $('msg').textContent = '';
-  window.speechSynthesis?.cancel();
+  hush();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === name));
   beep([660]);
   enter[name]?.();
